@@ -18,3 +18,20 @@ def test_rule_out_names_the_incident_service():
                                         "description": "Packet loss 0.1%", "resource": "wan-edge-01"}]}}
     f = rules.analyze({"number": "INC2", "impacted_services": ["Corporate Email"]}, d)
     assert "Corporate Email" in f["hypothesis"] and "SAP" not in f["hypothesis"]
+
+
+def test_solarwinds_device_down_in_scope_is_root_cause():
+    d = {"opsramp.alerts": {"alerts": []},
+         "solarwinds.nodes": {"nodes": [{"Caption": "proxy-zs-01", "Status": 2, "StatusText": "Down",
+                                         "MachineType": "Zscaler connector", "Location": "DC1", "PercentLoss": 100,
+                                         "ResponseTime": 0}]}}
+    f = rules.analyze({"number": "INC3", "impacted_services": ["Internet access"], "impacted_cis": ["proxy-zs-01"]}, d)
+    assert f["status"] == "root_cause" and "proxy-zs-01" in f["hypothesis"]
+
+
+def test_solarwinds_warning_only_rules_network_out():
+    d = {"opsramp.alerts": {"alerts": []},
+         "solarwinds.nodes": {"nodes": [{"Caption": "wan-edge-01", "Status": 3, "StatusText": "Warning",
+                                         "PercentLoss": 0.1, "ResponseTime": 9}]}}
+    f = rules.analyze({"number": "INC4", "impacted_services": ["SAP S/4HANA Order-to-Cash"]}, d)
+    assert f["status"] == "ruled_out" and "SolarWinds" in f["hypothesis"]
