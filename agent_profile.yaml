@@ -1,0 +1,15 @@
+# Agent profile: owned by Network-Ops. The MI platform pins this repo at a tagged version.
+name: "Northwind Network Agent"
+lob: network
+version: 0.1.0
+port: 8502
+owner_group: Network-Ops
+description: "Checks WAN, DNS, proxy and firewall signals and rules network causes in or out."
+skills:
+  - id: investigate
+    name: Investigate major incident
+    description: "Gather network evidence through the governed MI tool API and return a structured finding."
+    tags: ['network', 'wan', 'dns', 'proxy']
+# Read-only tools this agent uses. The platform enforces its own allow-list (mi/tools/registry.py POLICY).
+tools: ['opsramp.alerts', 'sn.change.recent', 'sn.cmdb.relationships']
+autonomy: read-only        # tier 0; remediation is proposed, never executed by LOB agents
