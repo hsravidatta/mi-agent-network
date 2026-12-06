@@ -20,18 +20,19 @@ def test_rule_out_names_the_incident_service():
     assert "Corporate Email" in f["hypothesis"] and "SAP" not in f["hypothesis"]
 
 
-def test_solarwinds_device_down_in_scope_is_root_cause():
-    d = {"opsramp.alerts": {"alerts": []},
-         "solarwinds.nodes": {"nodes": [{"Caption": "proxy-zs-01", "Status": 2, "StatusText": "Down",
-                                         "MachineType": "Zscaler connector", "Location": "DC1", "PercentLoss": 100,
-                                         "ResponseTime": 0}]}}
+def test_device_down_in_scope_is_root_cause():
+    d = {"opsramp.alerts": {"alerts": [{"id": "ALR-9", "subject": "NodeDown on proxy-zs-01", "state": "CRITICAL",
+                                        "description": "Node not responding (SolarWinds)", "resource": "proxy-zs-01"}]}}
     f = rules.analyze({"number": "INC3", "impacted_services": ["Internet access"], "impacted_cis": ["proxy-zs-01"]}, d)
     assert f["status"] == "root_cause" and "proxy-zs-01" in f["hypothesis"]
 
 
-def test_solarwinds_warning_only_rules_network_out():
+def test_itom_and_dynatrace_signals_are_used():
     d = {"opsramp.alerts": {"alerts": []},
-         "solarwinds.nodes": {"nodes": [{"Caption": "wan-edge-01", "Status": 3, "StatusText": "Warning",
-                                         "PercentLoss": 0.1, "ResponseTime": 9}]}}
+         "sn.itom.alerts": {"alerts": [{"number": "Alert0010001", "node": "wan-edge-01", "type": "Packet loss",
+                                        "severity": "4", "description": "0.1% loss"}]},
+         "dynatrace.problems": {"problems": [{"id": "P-1", "title": "High CPU", "root_cause": "vm-sap-db-01",
+                                              "severity": "RESOURCE_CONTENTION"}]}}
     f = rules.analyze({"number": "INC4", "impacted_services": ["SAP S/4HANA Order-to-Cash"]}, d)
-    assert f["status"] == "ruled_out" and "SolarWinds" in f["hypothesis"]
+    assert f["status"] == "ruled_out" and "ServiceNow ITOM" in f["hypothesis"]
+    assert any("itom:Alert0010001" in e for e in f["evidence"]) and not any("vm-sap-db-01" in e for e in f["evidence"])
